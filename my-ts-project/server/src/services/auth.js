@@ -1,10 +1,10 @@
 import crypto from 'crypto'
-import  Session  from '../models/session'
-import {FIFTEEN_MINUTES,ONE_DAY} from "../constants/time"
+import Session from '../models/session.js'
+import { FIFTEEN_MINUTES, ONE_DAY } from "../constants/time.js"
 
 export const createSession = async(userId) => {
-    const accessToken = crypto.randomBytes(32).toString('hex');
-    const refreshToken = crypto.randomBytes(32).toString('hex');
+    const accessToken = crypto.randomUUID();
+    const refreshToken = crypto.randomUUID();
 
     return Session.create({
         userId,
@@ -19,7 +19,7 @@ export const setSessionCookies = (res, session) => {
     const sameSite = process.env.COOKIE_SAME_SITE === 'none' ? 'none' : 'lax';
     const isProduction = process.env.NODE_ENV === 'production';
   
-  const base = { httpOnly: true, secure: true, sameSite: "none" };
+  const base = { httpOnly: true, secure: isProduction || sameSite === "none", sameSite, path: "/" };
 
   res.cookie("accessToken", session.accessToken, {
     ...base,

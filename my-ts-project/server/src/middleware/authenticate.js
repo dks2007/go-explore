@@ -1,18 +1,18 @@
 import mongoose from "mongoose";
 import createHttpError from "http-errors";
-import  Session  from "../models/session.js";
-import User from '../models/userModel.js'
+import {User} from '../models/userModel.js'
+import Session from '../models/session.js'
 
 export const authenticate = async(req,res,next) => {
     try {
-        const {accessToken, sesionId} = req.cookies;
+        const {accessToken, sessionId} = req.cookies;
 
         if(!accessToken) throw createHttpError(401, "Missing access token");
-        if(!sesionId) throw createHttpError(401, "Missing access id");
+        if(!sessionId) throw createHttpError(401, "Missing session id");
     
-        if(!mongoose.isValidObjectId(sesionId)) throw createHttpError(401, "Session not found");
+        if(!mongoose.isValidObjectId(sessionId)) throw createHttpError(401, "Session not found");
 
-        const session = await User.findOne({_id: sesionId, accessToken})
+        const session = await Session.findOne({_id: sessionId, accessToken})
         if(!session) throw createHttpError(401, "Session not found");
 
         if(new Date() > session.accessTokenValidUntil) {
@@ -22,7 +22,7 @@ export const authenticate = async(req,res,next) => {
         const user = await User.findById(session.userId)
         if(!user) throw createHttpError(401)
 
-        res.user = user;
+        req.user = user;
         next();
     } catch(err) {
         next(err);

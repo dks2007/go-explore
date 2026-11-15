@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import cookieParser from "cookie-parser";
 import express from 'express';
 import cors from 'cors';
 import { checkMongoDB } from './db/mongodb.js';
@@ -7,6 +8,10 @@ import { connectToMongoDB } from './db/mongodb.js';
 
 
 const PORT = process.env.PORT || 3000;
+
+app.use(cookieParser());
+app.use(express.json());
+app.use(cors());
 
 
 async function startServer() {

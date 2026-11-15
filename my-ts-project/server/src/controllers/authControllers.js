@@ -1,21 +1,22 @@
 import bcrypt from 'bcrypt'
 import createHtppError from 'http-errors'
-import {User} from '../models/userModel'
-import  Session  from '../models/session'
+import {User} from '../models/userModel.js'
+import Session from '../models/session.js'
+import { createSession, setSessionCookies } from '../services/auth.js'
 
-export const regUser = async(req,res,next) => {
+export const registerUser = async(req,res,next) => {
     try{
-        const {email, password, name} = req.body;
+        const {email, password} = req.body;
 
         const existing = await User.findOne({email})
         if(existing) throw createHtppError(400, "email in use")
 
         const hashed = await bcrypt.hash(password, 10)
-        const user = await User.create({email, password:hashed, name})
-        const session = await createSession(user._id);
-        setSessionCookies(res, session);
+        const newUser  = await User.create({email, password:hashed})
+        const newSession  = await createSession(newUser._id);
+        setSessionCookies(res, newSession);
 
-        res.status(200).json(user);
+        res.status(201).json({_id: newUser._id, email: newUser.email});
 
     } catch(err) {
         next(err)
@@ -29,14 +30,14 @@ export const loginUser = async(req,res,next) => {
         const user = await User.findOne({email})
         if(!user) throw createHtppError(401, "Invalid credentials")
 
-        const isMatch = await bcrypt.compare(password, user.password)
-        if(!isMatch) throw createHtppError(401, "Invalid credentials")
+        const isValidPassword  = await bcrypt.compare(password, user.password)
+        if(!isValidPassword) throw createHtppError(401, "Invalid credentials")
 
-        await Session.delateMany({userId: user._id})
-        const session = await createSession(user._id)
-        setSessionCookies(res, session)
+        await Session.deleteMany({userId: user._id})
+        const newSession = await createSession(user._id)
+        setSessionCookies(res, newSession)
 
-        res.status(201).json(user)
+        res.status(200).json({_id: user._id, email: user.email});
 
     } catch(err) {
         next(err);
@@ -46,7 +47,7 @@ export const loginUser = async(req,res,next) => {
 export const logOut = async(req,res,next) => {
     try{
         const {sessionId} = req.cookies;
-        if(sessionId) findByIdAndDelate(sessionId);
+        if(sessionId) Session.findByIdAndDelete(sessionId);
 
         res.clearCookie('sessionId');
         res.clearCookie('accessToken');
@@ -63,7 +64,7 @@ export const refreshSession = async(req,res,next) => {
         const {sessionId} = req.cookies;
         const session = req.session;
 
-        await Session.findByIdAndDelate(sessionId);
+        await Session.findByIdAndDelete(sessionId);
         const newSession = await createSession(session.userId)
         setSessionCookies(res, newSession)
 
