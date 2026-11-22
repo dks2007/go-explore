@@ -1,14 +1,36 @@
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import {checkMongoDB} from "./db/mongodb.js";
 import authRouter from './routes/authRouter.js';
 import { errors } from 'celebrate';
 
 const app = express();
 
-app.use(cors());
+app.use(cookieParser());
 app.use(express.json());
+app.use(errors());
+app.use(cors());
+
 app.use(authRouter)
+
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Некоректний JSON' });
+  }
+
+  const code = err.status ?? err.statusCode;
+  const status = Number.isInteger(code) && code >= 400 && code < 600
+    ? code
+    : 500;
+
+  const message = status >= 500 ? 'Помилка сервера' : 'Помилка запиту';
+  return res.status(status).json({ message });
+});
 
 app.get("/api/health" , async(req, res) => {
     try {

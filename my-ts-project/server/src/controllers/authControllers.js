@@ -45,16 +45,18 @@ export const loginUser = async(req,res,next) => {
 }
 
 export const logOut = async(req,res,next) => {
-    try{
-        const {sessionId} = req.cookies;
-        if(sessionId) Session.findByIdAndDelete(sessionId);
+    try {
+        
+        const sessionId = req.cookies?.sessionId;
+        if(mongoose.isobjectIdOrHexString(sessionId)) {
+            await Session.findByIdAndDelete(sessionId);
+        }
 
-        res.clearCookie('sessionId');
-        res.clearCookie('accessToken');
-        res.clearCookie('refreshToken');
+        res.clearCookie("accessToken");
+        res.clearCookie("refreshToken");
+        res.clearCookie("sessionId");
 
-        res.status(204).send();
-    }catch(err) {
+    } catch(err) {
         next(err)
     }
 }
