@@ -3,7 +3,6 @@ import express from 'express';
 import cors from 'cors';
 import { connectToMongoDB } from './db/mongodb.js';
 import app from './app.js';
-import { connectToMongoDB } from './db/mongodb.js';
 
 const PORT = process.env.PORT || 3000;
 
@@ -14,7 +13,7 @@ async function startServer() {
     try {
         await connectToMongoDB();
 
-        app.listen(POST, () => {
+        app.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`);
         });
     } catch (error) {

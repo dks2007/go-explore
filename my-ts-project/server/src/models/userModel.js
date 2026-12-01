@@ -1,6 +1,7 @@
-import { model, Schema } from 'mongoose';
+// import { model, Schema } from 'mongoose';
+import moongoose from 'mongoose';
 
-const userSchema = new Schema(
+const userSchema = new moongoose.Schema(
   {
     username: { type: String, trim: true },
     email: { type: String, unique: true, required: true, trim: true },
@@ -9,16 +10,12 @@ const userSchema = new Schema(
   { timestamps: true },
 );
 
-userSchema.pre('save', function () {
-  if (!this.username) {
-    this.username = this.email;
+userSchema.set('toJSON', {
+  virtuals: true,
+  transform(_doc,ret) {
+    delete ret.password;
+    return ret;
   }
-});
+})
 
-userSchema.method.toJSON = function() {
-    const obj = this.toObject();
-    delete obj.password;
-    return obj
-}
-
-export const User = model('User', userSchema);
+export const User = moongoose.model('User', userSchema);
