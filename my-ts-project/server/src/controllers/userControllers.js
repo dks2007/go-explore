@@ -2,19 +2,13 @@ import createHttpError from 'http-errors';
 
 export const getCurrentUser = async (req, res, next) => {
     try {
-        if(!req.user) {
-            throw createHttpError(401, "Unauthorized");
+        if (!req.user) {
+            throw createHttpError(401, 'Unauthorized');
         }
 
-        const {_id, name, email} = req.user;
-
-        res.status(200).json({
-            _id,
-            name,
-            email
-        })
-    } catch (error) {
-        next(error);
+        const { _id, username, email } = req.user;
+        res.status(200).json({ _id, username: username ?? null, email });
+    } catch (err) {
+        next(err);
     }
-
 };

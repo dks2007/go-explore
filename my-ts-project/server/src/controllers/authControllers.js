@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import createHtppError from 'http-errors'
 import {User} from '../models/userModel.js'
 import Session from '../models/session.js'
-import { createSession, setSessionCookies } from '../services/auth.js'
+import { createSession, createSessionTokens, setSessionCookies } from '../services/auth.js';
 
 export const registerUser = async(req,res,next) => {
     try{
@@ -68,15 +68,46 @@ export const logOut = async(req,res,next) => {
 
 export const refreshSession = async(req,res,next) => {
     try {
-        const {sessionId} = req.cookies;
-        const session = req.session;
+        const {sessionId, refreshToken} = req.cookies ?? {};
 
-        await Session.findByIdAndDelete(sessionId);
-        const newSession = await createSession(session.userId)
-        setSessionCookies(res, newSession)
+        if (
+            typeof sessionId !== "string" ||
+            !mongoose.isObjectIdOrHexString(sessionId) ||
+            typeof refreshToken !== "string" || 
+            !refreshToken
+        ) {
+            throw createHtppError(401, 'Invalid session or refresh token');
+        }
 
-        res.status(200).json({message: "Session refreshed"});
+        const now = Date.now();
+        const session = await Session.findOneAndUpdate({
+            _id: sessionId,
+            refreshToken,
+            refreshTokenValidUntil: { $gt: new Date(now) },   
+        },
 
+        {$set: createSessionTokens(now)},
+        {returnDocument: "after"}
+    );
+
+    if (!session) {
+        throw createHtppError(401, 'Invalid or expired refresh token');
+    }
+
+    setSessionCookies(res, session);
+    res.status(200).json({message: 'Session refreshed'});
+    } catch(err) {
+        next(err)
+    }
+}
+
+export const getCurentUser = async(req,res,next) => {
+    try{
+
+        if(!req.user) throw createHtppError(401, "Unauthorized")
+
+        const {_id, username, email} = req.user;
+        res.status(200).json({_id, username, email});
     } catch(err) {
         next(err)
     }

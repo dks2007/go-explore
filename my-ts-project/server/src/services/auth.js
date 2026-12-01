@@ -2,18 +2,14 @@ import crypto from 'crypto'
 import Session from '../models/session.js'
 import { FIFTEEN_MINUTES, ONE_DAY } from "../constants/time.js"
 
-export const createSession = async(userId) => {
-    const accessToken = crypto.randomUUID();
-    const refreshToken = crypto.randomUUID();
+export const createSessionTokens = (now = Date.now()) => ({
+  assessToken: crypto.randomUUID(32),
+  refreshToken: crypto.randomUUID(32),
+  accessTokenValidUntil: new Date(now + FIFTEEN_MINUTES),
+  refreshTokenValidUntil: new Date(now + ONE_DAY),
+});
 
-    return Session.create({
-        userId,
-        accessToken,
-        refreshToken,
-        accessTokenValidUntil: new Date(Date.now() + FIFTEEN_MINUTES),
-        refreshTokenValidUntil: new Date(Date.now() + ONE_DAY)
-    });
-};
+
 
 export const setSessionCookies = (res, session) => {
     const sameSite = process.env.COOKIE_SAME_SITE === 'none' ? 'none' : 'lax';
