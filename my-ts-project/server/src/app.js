@@ -11,7 +11,7 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(cors());
 
-app.use(authRouter)
+app.use( "/auth",authRouter)
 
 app.get("/api/health" , async(req, res) => {
     try {
@@ -30,12 +30,13 @@ app.use((req,res) => {
 app.use(errors());
 
 app.use((err, req, res, next) => {
+  console.log(err.stack ?? err);
   if (res.headersSent) {
     return next(err);
   }
 
   if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ message: 'Некоректний JSON' });
+    return res.status(400).json({ message: 'Incorrect JSON' });
   }
 
   const code = err.status ?? err.statusCode;
@@ -43,7 +44,7 @@ app.use((err, req, res, next) => {
     ? code
     : 500;
 
-  const message = status >= 500 ? 'Помилка сервера' : 'Помилка запиту';
+  const message = status >= 500 ? 'Server error' : 'Request error';
   return res.status(status).json({ message });
 });
 

@@ -3,13 +3,15 @@ import Session from '../models/session.js'
 import { FIFTEEN_MINUTES, ONE_DAY } from "../constants/time.js"
 
 export const createSessionTokens = (now = Date.now()) => ({
-  assessToken: crypto.randomUUID(32),
-  refreshToken: crypto.randomUUID(32),
+  accessToken: crypto.randomUUID(),
+  refreshToken: crypto.randomUUID(),
   accessTokenValidUntil: new Date(now + FIFTEEN_MINUTES),
   refreshTokenValidUntil: new Date(now + ONE_DAY),
 });
 
-
+export const createSession = (userId) => {
+  return Session.create({userId, ...createSessionTokens()})
+}
 
 export const setSessionCookies = (res, session) => {
     const sameSite = process.env.COOKIE_SAME_SITE === 'none' ? 'none' : 'lax';

@@ -3,21 +3,21 @@ import mongoose from 'mongoose'
 import createHtppError from 'http-errors'
 import {User} from '../models/userModel.js'
 import Session from '../models/session.js'
-import { createSession, createSessionTokens, setSessionCookies } from '../services/auth.js';
+import {createSession, createSessionTokens, setSessionCookies } from '../services/auth.js';
 
 export const registerUser = async(req,res,next) => {
     try{
-        const {email, password} = req.body;
+        const {username ,email, password} = req.body;
 
         const existing = await User.findOne({email})
         if(existing) throw createHtppError(409, "email in use")
 
         const hashed = await bcrypt.hash(password, 10)
-        const newUser  = await User.create({email, password:hashed})
+        const newUser  = await User.create({username,email, password:hashed})
         const newSession  = await createSession(newUser._id);
         setSessionCookies(res, newSession);
 
-        res.status(201).json({_id: newUser._id, email: newUser.email});
+        res.status(201).json({_id: newUser._id, email: newUser.email, username: newUser.username});
 
     } catch(err) {
         if (err.code === 11000 && err.keyPattern?.email === 1) {
@@ -96,18 +96,6 @@ export const refreshSession = async(req,res,next) => {
 
     setSessionCookies(res, session);
     res.status(200).json({message: 'Session refreshed'});
-    } catch(err) {
-        next(err)
-    }
-}
-
-export const getCurentUser = async(req,res,next) => {
-    try{
-
-        if(!req.user) throw createHtppError(401, "Unauthorized")
-
-        const {_id, username, email} = req.user;
-        res.status(200).json({_id, username, email});
     } catch(err) {
         next(err)
     }

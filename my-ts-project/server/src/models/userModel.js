@@ -3,7 +3,7 @@ import moongoose from 'mongoose';
 
 const userSchema = new moongoose.Schema(
   {
-    username: { type: String, trim: true },
+    username: { type: String, required:true ,trim: true },
     email: { type: String, unique: true, required: true, trim: true },
     password: { type: String, required: true },
   },
